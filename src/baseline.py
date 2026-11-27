@@ -1,312 +1,122 @@
-"""
-CS-433 ML4Science Project
-Forecasting the marginal price of Swissgrid control-power auctions.
 
-Track A: aFRR
 
-Persistence baseline:
-Predict the marginal price of an auction using the most recent
-available marginal price from the same auction series.
-
-This module handles data loading, preprocessing and forecasting.
-Evaluation is performed separately.
-"""
-
-import pandas as pd
 import numpy as np
+import pandas as pd
+
+from .data_processing import (
+    METADATA_COLUMNS, PUBLICATION_DELAY, SERIES_COLUMNS,
+    build_targets, load_offers, normalize_metadata, validate_targets,
+)
+
+
+MODEL_NAME = "previous_price_baseline"
+REFERENCE_COLUMNS = [
+    "reference_auction_id", "reference_gate_closure_time_utc", "reference_available_at",
+]
 
 
 class PersistenceBaseline:
-    """
-    Persistence baseline for aFRR marginal price forecasting.
-    """
+    """Copy the latest available marginal price from the same aFRR series."""
 
-    def __init__(self, data_path):
-        """
-        Initialize the baseline model.
-
-        Parameters
-        ----------
-        data_path : str
-            Path to the directory containing the Parquet dataset.
-        """
-
+    def __init__(self, data_path=None):
         self.data_path = data_path
-
-        # Auction results are considered available two hours
-        # after gate closure, as required by the project.
-        self.delay = pd.Timedelta(hours=2)
-
-        # Characteristics defining an auction series.
-        # Product matching is implicit because we only load aFRR.
-        self.series_columns = [
-            "direction",
-            "auction_frequency",
-            "time_block"
-        ]
-
+        self.delay = PUBLICATION_DELAY
+        self.series_columns = SERIES_COLUMNS
         self.offers = None
         self.auctions = None
         self.history = None
 
-    # ========================================================
-    # 1. DATA LOADING
-    # ========================================================
-
     def load_data(self):
-        """
-        Load the aFRR auction offers from the Parquet dataset.
-
-        Each row represents an individual published bid.
-        """
-
-        self.offers = pd.read_parquet(
-            self.data_path,
-            filters=[("auction_type", "==", "aFRR")]
-        )
-
+        """Read bid rows from offers/; useful when running directly from raw data."""
+        if self.data_path is None:
+            raise ValueError("Supply data_path or pass an auction table to fit().")
+        self.offers = load_offers(self.data_path)
         return self.offers
 
-    # ========================================================
-    # 2. DATA PREPROCESSING
-    # ========================================================
-
     def preprocess(self):
-        """
-        Remove anticipated auctions and construct an auction-level
-        dataset containing one row per auction.
-        """
-
+        """Use the second teammate's shared validation and target construction."""
         if self.offers is None:
             self.load_data()
-
-        offers = self.offers.copy()
-
-        # Remove anticipated auctions.
-        # Only regular daily and weekly auctions are in scope.
-        offers = offers[
-            (offers["auction_frequency"].isin(["daily", "weekly"]))
-            & (~offers["is_anticipated"])
-        ].copy()
-
-        # ----------------------------------------------------
-        # 2.1 Compute the marginal price
-        # ----------------------------------------------------
-
-        # The marginal price is the highest price among
-        # the accepted offers of an auction.
-        marginal_prices = (
-            offers[offers["accepted"]]
-            .groupby("auction_id")["power_price"]
-            .max()
-            .reset_index(name="marginal_price")
-        )
-
-        # ----------------------------------------------------
-        # 2.2 Extract auction characteristics
-        # ----------------------------------------------------
-
-        # Multiple bids can belong to the same auction.
-        # Group by auction_id to obtain one row per auction.
-        auction_info = (
-            offers.groupby("auction_id")
-            .agg(
-                date=("date", "first"),
-                direction=("direction", "first"),
-                auction_frequency=("auction_frequency", "first"),
-                time_block=("time_block", "first"),
-                gate_closure_time_utc=(
-                    "gate_closure_time_utc", "first"
-                )
-            )
-            .reset_index()
-        )
-
-        # ----------------------------------------------------
-        # 2.3 Merge auction information and marginal prices
-        # ----------------------------------------------------
-
-        auctions = auction_info.merge(
-            marginal_prices,
-            on="auction_id",
-            how="inner",
-            validate="one_to_one"
-        )
-
-        # Convert the delivery date to datetime.
-        auctions["date"] = pd.to_datetime(auctions["date"])
-
-        # Convert gate closure timestamps to UTC.
-        auctions["gate_closure_time_utc"] = pd.to_datetime(
-            auctions["gate_closure_time_utc"],
-            utc=True
-        )
-
-        # Weekly auctions do not have a four-hour time block.
-        # Normalize missing time blocks to empty strings.
-        auctions["time_block"] = (
-            auctions["time_block"].fillna("")
-        )
-
-        # Calculate when each auction result becomes available.
-        auctions["available_at"] = (
-            auctions["gate_closure_time_utc"] + self.delay
-        )
-
-        # Sort auctions chronologically.
-        self.auctions = auctions.sort_values(
-            ["gate_closure_time_utc", "auction_id"]
-        ).reset_index(drop=True)
-
+        self.auctions = build_targets(self.offers)
         return self.auctions
 
-    # ========================================================
-    # 3. FIT THE BASELINE
-    # ========================================================
+    def fit(self, auctions=None):
+        """Store validated auction history; optionally reuse an existing target table.
 
-    def fit(self):
+        History may include test-period outcomes. Each prediction separately
+        restricts availability, so later outcomes cannot inform earlier targets.
         """
-        Prepare historical auction results.
-
-        The persistence baseline does not learn numerical
-        parameters. It stores historical marginal prices
-        and their availability timestamps.
-        """
-
-        if self.auctions is None:
+        if auctions is not None:
+            self.auctions = validate_targets(auctions)
+        elif self.auctions is None:
             self.preprocess()
-
-        # Sort by result availability.
-        # This allows us to retrieve the latest available result.
-        self.history = self.auctions.sort_values(
-            ["available_at", "auction_id"]
-        ).reset_index(drop=True)
-
+        else:
+            self.auctions = validate_targets(self.auctions)
+        # Preserve the teammate's deterministic ID ordering for closure ties.
+        self.history = self.auctions.sort_values(["available_at", "auction_id"]).reset_index(drop=True)
         return self
 
-    # ========================================================
-    # 4. GENERATE PREDICTIONS
-    # ========================================================
-
     def predict(self, auctions):
+        """Return an array of CHF/MW predictions, preserving input row order."""
+        return self.predict_with_references(auctions).marginal_price_pred.to_numpy()
+
+    def predict_with_references(self, auctions):
+        """Return predictions with their historical source, without target prices.
+
+        This uses the same loop as the teammate's predict() method. Keeping the
+        chosen ID and timestamps makes the output inspectable and testable.
         """
-        Predict the marginal price of each requested auction.
-
-        A historical auction can be used only if it belongs
-        to the same series and its result was already available
-        at the current auction's gate closure.
-
-        Parameters
-        ----------
-        auctions : pd.DataFrame
-            Auction-level data for which predictions are required.
-
-        Returns
-        -------
-        np.ndarray
-            Predicted marginal prices in the original input order.
-        """
-
         if self.history is None:
-            raise RuntimeError(
-                "The baseline must be fitted before prediction."
-            )
+            raise RuntimeError("Call fit() before prediction.")
+        if "auction_type" in auctions and not auctions.auction_type.eq("aFRR").fillna(False).all():
+            raise ValueError("This baseline predicts aFRR only.")
+        targets = normalize_metadata(auctions[METADATA_COLUMNS])
+        if targets.auction_id.duplicated().any():
+            raise ValueError("Duplicate target auction_id.")
+        records = []
 
-        auctions = auctions.copy()
+        for _, auction in targets.iterrows():
+            # Step 1: results must be published by this auction's closure.
+            history = self.history.loc[self.history.available_at <= auction.gate_closure_time_utc]
 
-        # Ensure consistent timestamp formatting.
-        auctions["gate_closure_time_utc"] = pd.to_datetime(
-            auctions["gate_closure_time_utc"],
-            utc=True
-        )
-
-        # Handle empty time blocks for weekly auctions.
-        auctions["time_block"] = (
-            auctions["time_block"].fillna("")
-        )
-
-        predictions = []
-
-        # Generate one prediction per auction.
-        for _, auction in auctions.iterrows():
-
-            # ------------------------------------------------
-            # 4.1 Prevent data leakage
-            # ------------------------------------------------
-
-            # Only use historical results that were available
-            # at the current auction's gate closure.
-            history = self.history[
-                self.history["available_at"]
-                <= auction["gate_closure_time_utc"]
-            ]
-
-            # ------------------------------------------------
-            # 4.2 Select auctions from the same series
-            # ------------------------------------------------
-
-            # Match direction, frequency and time block.
+            # Step 2: do not mix directions, frequencies, or blocks.
             for column in self.series_columns:
+                history = history.loc[history[column] == auction[column]]
 
-                history = history[
-                    history[column] == auction[column]
-                ]
+            # Step 3: copy the latest eligible price, or honestly leave it unknown.
+            record = {
+                "marginal_price_pred": np.nan,
+                "reference_auction_id": None,
+                "reference_gate_closure_time_utc": pd.NaT,
+                "reference_available_at": pd.NaT,
+            }
+            if not history.empty:
+                reference = history.iloc[-1]
+                record = {
+                    "marginal_price_pred": reference.marginal_price,
+                    "reference_auction_id": reference.auction_id,
+                    "reference_gate_closure_time_utc": reference.gate_closure_time_utc,
+                    "reference_available_at": reference.available_at,
+                }
+            records.append(record)
 
-            # ------------------------------------------------
-            # 4.3 Generate the persistence prediction
-            # ------------------------------------------------
-
-            if history.empty:
-
-                # No comparable historical auction is available.
-                prediction = np.nan
-
-            else:
-
-                # History is already sorted by availability.
-                # The last row is the most recent available
-                # comparable auction.
-                last_auction = history.iloc[-1]
-
-                # Use its marginal price as the prediction.
-                prediction = last_auction["marginal_price"]
-
-            predictions.append(prediction)
-
-        return np.array(predictions, dtype=float)
-
-    # ========================================================
-    # 5. COMPLETE BASELINE PIPELINE
-    # ========================================================
+        predictions = pd.DataFrame(records, columns=["marginal_price_pred", *REFERENCE_COLUMNS])
+        predictions["marginal_price_pred"] = predictions.marginal_price_pred.astype(float)
+        for column in REFERENCE_COLUMNS[1:]:
+            predictions[column] = pd.to_datetime(predictions[column], utc=True)
+        result = pd.concat([targets.reset_index(drop=True), predictions], axis=1)
+        result["missing_reference"] = result.reference_auction_id.isna()
+        result["model"] = MODEL_NAME
+        return result
 
     def run(self):
-        """
-        Execute the complete baseline pipeline:
-
-        1. Load the aFRR dataset.
-        2. Preprocess the offers.
-        3. Prepare historical auction results.
-        4. Generate persistence predictions.
-
-        Returns
-        -------
-        pd.DataFrame
-            Auction-level dataset containing actual and predicted
-            marginal prices.
-
-        No test-period selection or evaluation is performed.
-        """
-
+        """Load, prepare, and forecast all auctions; evaluation stays separate."""
         self.load_data()
         self.preprocess()
         self.fit()
-
-        results = self.auctions.copy()
-
-        # Generate predictions for all auctions.
-        results["marginal_price_pred"] = self.predict(results)
-
-        # Identify the forecasting method.
-        results["model"] = "persistence_baseline"
-
-        return results
+        predictions = self.predict_with_references(self.auctions)
+        # Actual prices are attached only after prediction for diagnostic use.
+        return predictions.merge(
+            self.auctions[["auction_id", "marginal_price"]],
+            on="auction_id", how="left", validate="one_to_one",
+        )
