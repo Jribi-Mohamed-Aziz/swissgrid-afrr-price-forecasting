@@ -1,5 +1,3 @@
-"""Exercise Parquet loading, validation, export, and target reuse together."""
-
 import json
 
 import pandas as pd
@@ -19,11 +17,13 @@ def test_full_pipeline_hive_outputs_reuse_and_overwrite_protection(tmp_path, off
     diagnostics = pd.read_parquet(output / "baseline_A_diagnostics.parquet")
     report = json.loads((output / "baseline_A_report.json").read_text())
     assert predictions.columns.tolist() == ["auction_id", "marginal_price_pred", "model"]
-    assert len(predictions) == len(diagnostics) == 9
+    # The fixture's 13 auctions are all delivered in January 2025, so all are test rows;
+    # only the first one has no earlier reference in its series.
+    assert len(predictions) == len(diagnostics) == 13
     assert predictions.auction_id.is_unique
     assert predictions.model.eq("previous_price_baseline").all()
     assert report["data_kind"] == "SYNTHETIC" and report["reference_checks_passed"]
-    assert metrics.iloc[-1].n_valid_predictions == 8
+    assert metrics.iloc[-1].n_valid_predictions == 12
     assert metrics.iloc[-1].n_missing_reference == 1
     assert str(diagnostics.gate_closure_time_utc.dtype) == "datetime64[ns, UTC]"
 

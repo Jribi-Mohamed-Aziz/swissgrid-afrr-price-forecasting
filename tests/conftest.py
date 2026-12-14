@@ -1,5 +1,3 @@
-"""Small synthetic auction records shared by the tests."""
-
 import pandas as pd
 import pytest
 
@@ -8,11 +6,13 @@ import pytest
 def auction():
     """Return a factory for valid auction targets with overridable series/prices."""
     def make_auction(auction_id, gate_closure_time_utc, marginal_price=10,
-                     *, frequency="daily", direction="upwards"):
-        delivery_date = pd.Timestamp(gate_closure_time_utc) + pd.Timedelta(days=1)
+                     *, frequency="daily", direction="upwards", date=None):
+        # Default delivery date: the day after the gate closure.
+        if date is None:
+            date = (pd.Timestamp(gate_closure_time_utc) + pd.Timedelta(days=1)).date().isoformat()
         return {
             "auction_id": auction_id,
-            "date": delivery_date.date().isoformat(),
+            "date": date,
             "gate_closure_time_utc": gate_closure_time_utc,
             "direction": direction,
             "auction_frequency": frequency,

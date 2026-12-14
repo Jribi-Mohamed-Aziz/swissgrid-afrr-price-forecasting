@@ -1,5 +1,3 @@
-"""Hand-calculated metric examples and test-period boundaries."""
-
 import numpy as np
 import pandas as pd
 import pytest

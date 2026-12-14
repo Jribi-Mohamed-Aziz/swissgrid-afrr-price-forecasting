@@ -1,5 +1,3 @@
-"""Select test auctions, audit references, and calculate log-price errors."""
-
 import numpy as np
 import pandas as pd
 
