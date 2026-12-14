@@ -1,0 +1,6 @@
+auction_frequency,direction,n_auctions,n_valid_predictions,prediction_coverage,n_missing_reference,n_log_evaluated,log_evaluation_coverage,mae_log10,rmse_log10,log_epsilon,n_actual_missing,n_actual_invalid,n_actual_zero,n_actual_negative,n_prediction_missing,n_prediction_invalid,n_prediction_zero,n_prediction_negative
+daily,upwards,2433,2427,0.9975339087546239,6,2427,0.9975339087546239,0.0932328537450582,0.16107853149214232,0.0,0,0,0,0,6,0,0,0
+daily,downwards,2428,2422,0.9975288303130149,6,2422,0.9975288303130149,0.13289940243896134,0.24000033099740775,0.0,0,0,0,0,6,0,0,0
+weekly,upwards,97,97,1.0,0,97,1.0,0.06880277105465116,0.11253679858484229,0.0,0,0,0,0,0,0,0,0
+weekly,downwards,97,97,1.0,0,97,1.0,0.08233008263375238,0.12983182579432362,0.0,0,0,0,0,0,0,0,0
+overall,all,5055,5043,0.997626112759644,12,5043,0.997626112759644,0.11160388172797851,0.20178794289310223,0.0,0,0,0,0,12,0,0,0

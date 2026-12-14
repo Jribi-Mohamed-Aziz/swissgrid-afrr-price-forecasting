@@ -1,0 +1,14 @@
+{
+  "rl_config": "rl_daily",
+  "git_commit": "1cc27ab6eef6c22e623d0ed11161f897d78245c6",
+  "chosen_markups": {
+    "last_price": 0.7,
+    "forecast_p50": 0.85,
+    "forecast_p10": 0.95
+  },
+  "best_family_validation": "forecast_p50",
+  "rule_chosen_on_validation": "forecast_p50_x0.85",
+  "n_validation_auctions": 1091,
+  "n_test_auctions": 1574,
+  "note": "Simulated revenues; markups chosen on validation only; forecasts are out-of-sample walk-forward."
+}
