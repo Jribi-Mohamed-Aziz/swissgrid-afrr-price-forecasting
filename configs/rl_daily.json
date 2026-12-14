@@ -1,0 +1,121 @@
+{
+  "name": "rl_daily",
+  "description": "Daily aFRR auctions only, one small supplier (5 MW per direction), historical replay, linear Q-agent (one-step, contextual bandit). Decaying learning rate; validation search over feature sets, learning rate and reward weighting; epoch count chosen on validation.",
+  "offers_path": "data/offers",
+  "products": [
+    "daily"
+  ],
+  "split": {
+    "train_start": "2025-10-01",
+    "validation_start": "2026-04-01",
+    "test_start": "2026-07-01",
+    "test_end": null
+  },
+  "supplier": {
+    "capacity_mw": {
+      "upwards": 5,
+      "downwards": 5
+    },
+    "bid_volume_mw": 5,
+    "min_bid_mw": 5,
+    "shared_up_down": false
+  },
+  "simulator": {
+    "rule": "displacement",
+    "ties": "favourable"
+  },
+  "markups": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    1.0,
+    1.05,
+    1.1,
+    1.2,
+    1.35,
+    1.5,
+    1.75,
+    2.0
+  ],
+  "empirical_window": 60,
+  "agent": {
+    "learning_rate": 0.01,
+    "l2": 0.0001,
+    "epsilon_start": 0.3,
+    "epsilon_end": 0.02,
+    "epochs": 30,
+    "lr_end_ratio": 0.1,
+    "reward_weighting": "none",
+    "weight_clip": 5.0,
+    "select_epochs": true
+  },
+  "search": {
+    "learning_rate": [
+      0.003,
+      0.01,
+      0.03
+    ],
+    "reward_weighting": [
+      "none",
+      "chf_at_stake"
+    ]
+  },
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "feature_sets": {
+    "A_price": [
+      "price"
+    ],
+    "B_price_calendar": [
+      "price",
+      "calendar"
+    ],
+    "C_plus_book": [
+      "price",
+      "calendar",
+      "book"
+    ],
+    "D_plus_cross": [
+      "price",
+      "calendar",
+      "book",
+      "cross"
+    ],
+    "E_plus_agent": [
+      "price",
+      "calendar",
+      "book",
+      "cross",
+      "agent"
+    ]
+  },
+  "sensitivity": [
+    {
+      "rule": "displacement",
+      "ties": "unfavourable"
+    },
+    {
+      "rule": "price_taker",
+      "ties": "favourable"
+    },
+    {
+      "rule": "price_taker",
+      "ties": "unfavourable"
+    },
+    {
+      "bid_volume_mw": 10
+    },
+    {
+      "bid_volume_mw": 20
+    }
+  ]
+}

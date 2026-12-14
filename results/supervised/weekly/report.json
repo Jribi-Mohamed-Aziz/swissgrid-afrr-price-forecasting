@@ -1,0 +1,216 @@
+{
+  "config": {
+    "name": "supervised_weekly",
+    "description": "Main supervised experiment (TA feedback): weekly auctions only, deliveries 2019-01-01 -> 2025-12-31. Monthly walk-forward refit on every result published before the month; hyper-parameters chosen on 2024, frozen test on 2025 (the same periods as the weekly RL study). Three quantile models against the persistence baseline. The random forest is regularised: its depth and leaf size are chosen with the one-standard-error rule, and the overfitting study compares it with the original forest settings (unbounded depth, 20 auctions per leaf).",
+    "offers_path": "data/offers",
+    "data_start": "2019-01-01",
+    "data_end": "2026-01-01",
+    "frequencies": [
+      "weekly"
+    ],
+    "empirical_window": 60,
+    "feature_families": [
+      "price",
+      "book",
+      "calendar",
+      "cross"
+    ],
+    "validation_start": "2024-01-01",
+    "test_start": "2025-01-01",
+    "test_end": "2026-01-01",
+    "empirical_window_days": 365,
+    "train_diagnostic_sample": 1000,
+    "models": {
+      "linear_quantile": {
+        "fixed": {
+          "solver": "highs"
+        },
+        "grid": {
+          "alpha": [
+            0.0003,
+            0.001,
+            0.003,
+            0.01,
+            0.03,
+            0.1
+          ]
+        }
+      },
+      "quantile_forest": {
+        "fixed": {
+          "n_estimators": 200,
+          "max_features": 0.33
+        },
+        "grid": {
+          "max_depth": [
+            3,
+            5,
+            8,
+            null
+          ],
+          "min_samples_leaf": [
+            10,
+            20,
+            50,
+            100
+          ]
+        },
+        "selection": "one_standard_error",
+        "prefer": {
+          "min_samples_leaf": "high",
+          "max_depth": "low"
+        }
+      },
+      "gbm_quantile": {
+        "fixed": {
+          "max_iter": 200,
+          "l2_regularization": 1.0
+        },
+        "grid": {
+          "learning_rate": [
+            0.03,
+            0.1
+          ],
+          "max_leaf_nodes": [
+            7,
+            15
+          ],
+          "min_samples_leaf": [
+            20,
+            50
+          ]
+        }
+      }
+    },
+    "overfitting_study": {
+      "model": "quantile_forest",
+      "settings": {
+        "original": {
+          "n_estimators": 200,
+          "max_features": 0.33,
+          "min_samples_leaf": 20
+        },
+        "regularised": "chosen"
+      }
+    }
+  },
+  "git_commit": "1cc27ab6eef6c22e623d0ed11161f897d78245c6",
+  "features": [
+    "has_history",
+    "log_ref",
+    "ref_vs_mean7",
+    "ref_vs_mean30",
+    "std7",
+    "std30",
+    "trend7",
+    "info_age_days",
+    "log_n_history",
+    "ref_book_dispersion",
+    "ref_book_share_near_marginal",
+    "ref_book_log_volume",
+    "ref_book_log_n_bids",
+    "is_upwards",
+    "is_weekly",
+    "block_00_04",
+    "block_04_08",
+    "block_08_12",
+    "block_12_16",
+    "block_16_20",
+    "block_20_24",
+    "day_workday",
+    "day_saturday",
+    "day_sunday_holiday",
+    "holiday_share",
+    "dow_sin",
+    "dow_cos",
+    "month_sin",
+    "month_cos",
+    "other_direction_vs_ref",
+    "weekly_per_block_vs_ref",
+    "last_sitting_vs_ref"
+  ],
+  "chosen_params": {
+    "linear_quantile": {
+      "alpha": 0.03,
+      "solver": "highs"
+    },
+    "quantile_forest": {
+      "max_depth": 5,
+      "max_features": 0.33,
+      "min_samples_leaf": 20,
+      "n_estimators": 200
+    },
+    "gbm_quantile": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.03,
+      "max_iter": 200,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 50
+    }
+  },
+  "submission_model": "gbm_quantile",
+  "periods": {
+    "validation": {
+      "n_auctions": 106,
+      "first_month": "2024-01",
+      "last_month": "2024-12"
+    },
+    "test": {
+      "n_auctions": 104,
+      "first_month": "2025-01",
+      "last_month": "2025-12"
+    }
+  },
+  "data_window": {
+    "first_delivery": "2019-01-07",
+    "last_delivery": "2025-12-29",
+    "n_auctions": 692,
+    "frequencies": [
+      "weekly"
+    ]
+  },
+  "validation_months": [
+    "2024-01",
+    "2024-02",
+    "2024-03",
+    "2024-04",
+    "2024-05",
+    "2024-06",
+    "2024-07",
+    "2024-08",
+    "2024-09",
+    "2024-10",
+    "2024-11",
+    "2024-12"
+  ],
+  "test_months": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12"
+  ],
+  "n_test_auctions": 104,
+  "n_test_auctions_without_baseline": 0,
+  "note": "Metrics compare models on the auctions every model predicts (the baseline has no prediction for the first auction of each series). Errors are log10(pred) - log10(actual).",
+  "overfitting_study_settings": {
+    "original": {
+      "n_estimators": 200,
+      "max_features": 0.33,
+      "min_samples_leaf": 20
+    },
+    "regularised": {
+      "max_depth": 5,
+      "max_features": 0.33,
+      "min_samples_leaf": 20,
+      "n_estimators": 200
+    }
+  }
+}

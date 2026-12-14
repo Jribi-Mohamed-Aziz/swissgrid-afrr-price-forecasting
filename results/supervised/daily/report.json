@@ -1,0 +1,205 @@
+{
+  "config": {
+    "name": "supervised_daily",
+    "description": "Supervised experiment of the original presentation: every daily and weekly auction since 2019 is used for training, hyper-parameters are chosen on October 2025 -> March 2026 (mostly daily auctions), and the test runs from April 2026 to the end of the data. Same three models, features and regularised random forest as supervised_weekly, so both studies are comparable.",
+    "offers_path": "data/offers",
+    "empirical_window": 60,
+    "feature_families": [
+      "price",
+      "book",
+      "calendar",
+      "cross",
+      "weekly"
+    ],
+    "validation_start": "2025-10-01",
+    "test_start": "2026-04-01",
+    "require_daily_validation": true,
+    "empirical_window_days": 365,
+    "train_diagnostic_sample": 1000,
+    "models": {
+      "linear_quantile": {
+        "fixed": {
+          "solver": "highs"
+        },
+        "grid": {
+          "alpha": [
+            0.0003,
+            0.001,
+            0.003,
+            0.01,
+            0.03,
+            0.1
+          ]
+        }
+      },
+      "quantile_forest": {
+        "fixed": {
+          "n_estimators": 200,
+          "max_features": 0.33
+        },
+        "grid": {
+          "max_depth": [
+            3,
+            5,
+            8,
+            null
+          ],
+          "min_samples_leaf": [
+            10,
+            20,
+            50,
+            100
+          ]
+        },
+        "selection": "one_standard_error",
+        "prefer": {
+          "min_samples_leaf": "high",
+          "max_depth": "low"
+        }
+      },
+      "gbm_quantile": {
+        "fixed": {
+          "max_iter": 200,
+          "l2_regularization": 1.0
+        },
+        "grid": {
+          "learning_rate": [
+            0.03,
+            0.1
+          ],
+          "max_leaf_nodes": [
+            7,
+            15
+          ],
+          "min_samples_leaf": [
+            20,
+            50
+          ]
+        }
+      }
+    },
+    "overfitting_study": {
+      "model": "quantile_forest",
+      "settings": {
+        "original": {
+          "n_estimators": 200,
+          "max_features": 0.33,
+          "min_samples_leaf": 20
+        },
+        "regularised": "chosen"
+      }
+    }
+  },
+  "git_commit": "1cc27ab6eef6c22e623d0ed11161f897d78245c6",
+  "features": [
+    "has_history",
+    "log_ref",
+    "ref_vs_mean7",
+    "ref_vs_mean30",
+    "std7",
+    "std30",
+    "trend7",
+    "info_age_days",
+    "log_n_history",
+    "ref_book_dispersion",
+    "ref_book_share_near_marginal",
+    "ref_book_log_volume",
+    "ref_book_log_n_bids",
+    "is_upwards",
+    "is_weekly",
+    "block_00_04",
+    "block_04_08",
+    "block_08_12",
+    "block_12_16",
+    "block_16_20",
+    "block_20_24",
+    "day_workday",
+    "day_saturday",
+    "day_sunday_holiday",
+    "holiday_share",
+    "dow_sin",
+    "dow_cos",
+    "month_sin",
+    "month_cos",
+    "other_direction_vs_ref",
+    "weekly_per_block_vs_ref",
+    "last_sitting_vs_ref",
+    "has_daily_history",
+    "daily_level_vs_weekly_ref"
+  ],
+  "chosen_params": {
+    "linear_quantile": {
+      "alpha": 0.01,
+      "solver": "highs"
+    },
+    "quantile_forest": {
+      "max_depth": 8,
+      "max_features": 0.33,
+      "min_samples_leaf": 20,
+      "n_estimators": 200
+    },
+    "gbm_quantile": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.03,
+      "max_iter": 200,
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 20
+    }
+  },
+  "submission_model": "quantile_forest",
+  "periods": {
+    "validation": {
+      "n_auctions": 2236,
+      "first_month": "2025-10",
+      "last_month": "2026-03"
+    },
+    "test": {
+      "n_auctions": 2729,
+      "first_month": "2026-04",
+      "last_month": "2026-11"
+    }
+  },
+  "data_window": {
+    "first_delivery": "2019-01-07",
+    "last_delivery": "2026-11-10",
+    "n_auctions": 5643,
+    "frequencies": [
+      "daily",
+      "weekly"
+    ]
+  },
+  "validation_months": [
+    "2025-10",
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03"
+  ],
+  "test_months": [
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11"
+  ],
+  "n_test_auctions": 2729,
+  "n_test_auctions_without_baseline": 0,
+  "note": "Metrics compare models on the auctions every model predicts (the baseline has no prediction for the first auction of each series). Errors are log10(pred) - log10(actual).",
+  "overfitting_study_settings": {
+    "original": {
+      "n_estimators": 200,
+      "max_features": 0.33,
+      "min_samples_leaf": 20
+    },
+    "regularised": {
+      "max_depth": 8,
+      "max_features": 0.33,
+      "min_samples_leaf": 20,
+      "n_estimators": 200
+    }
+  }
+}

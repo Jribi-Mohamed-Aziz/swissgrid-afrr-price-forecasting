@@ -1,0 +1,178 @@
+{
+  "config": {
+    "name": "rl_daily",
+    "description": "Daily aFRR auctions only, one small supplier (5 MW per direction), historical replay, linear Q-agent (one-step, contextual bandit). Decaying learning rate; validation search over feature sets, learning rate and reward weighting; epoch count chosen on validation.",
+    "offers_path": "data/offers",
+    "products": [
+      "daily"
+    ],
+    "split": {
+      "train_start": "2025-10-01",
+      "validation_start": "2026-04-01",
+      "test_start": "2026-07-01",
+      "test_end": null
+    },
+    "supplier": {
+      "capacity_mw": {
+        "upwards": 5,
+        "downwards": 5
+      },
+      "bid_volume_mw": 5,
+      "min_bid_mw": 5,
+      "shared_up_down": false
+    },
+    "simulator": {
+      "rule": "displacement",
+      "ties": "favourable"
+    },
+    "markups": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1,
+      1.2,
+      1.35,
+      1.5,
+      1.75,
+      2.0
+    ],
+    "empirical_window": 60,
+    "agent": {
+      "learning_rate": 0.01,
+      "l2": 0.0001,
+      "epsilon_start": 0.3,
+      "epsilon_end": 0.02,
+      "epochs": 30,
+      "lr_end_ratio": 0.1,
+      "reward_weighting": "none",
+      "weight_clip": 5.0,
+      "select_epochs": true
+    },
+    "search": {
+      "learning_rate": [
+        0.003,
+        0.01,
+        0.03
+      ],
+      "reward_weighting": [
+        "none",
+        "chf_at_stake"
+      ]
+    },
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "feature_sets": {
+      "A_price": [
+        "price"
+      ],
+      "B_price_calendar": [
+        "price",
+        "calendar"
+      ],
+      "C_plus_book": [
+        "price",
+        "calendar",
+        "book"
+      ],
+      "D_plus_cross": [
+        "price",
+        "calendar",
+        "book",
+        "cross"
+      ],
+      "E_plus_agent": [
+        "price",
+        "calendar",
+        "book",
+        "cross",
+        "agent"
+      ]
+    },
+    "sensitivity": [
+      {
+        "rule": "displacement",
+        "ties": "unfavourable"
+      },
+      {
+        "rule": "price_taker",
+        "ties": "favourable"
+      },
+      {
+        "rule": "price_taker",
+        "ties": "unfavourable"
+      },
+      {
+        "bid_volume_mw": 10
+      },
+      {
+        "bid_volume_mw": 20
+      }
+    ]
+  },
+  "git_commit": "1cc27ab6eef6c22e623d0ed11161f897d78245c6",
+  "periods": {
+    "train": {
+      "n_auctions": 2184,
+      "first_delivery": "2025-10-01",
+      "last_delivery": "2026-03-31"
+    },
+    "validation": {
+      "n_auctions": 1091,
+      "first_delivery": "2026-04-01",
+      "last_delivery": "2026-06-30"
+    },
+    "test": {
+      "n_auctions": 1574,
+      "first_delivery": "2026-07-01",
+      "last_delivery": "2026-11-10"
+    }
+  },
+  "chosen_feature_set": "A_price",
+  "chosen_agent": {
+    "feature_set": "A_price",
+    "learning_rate": 0.03,
+    "reward_weighting": "none"
+  },
+  "chosen_epochs": 30,
+  "chosen_validation_mean_chf": 88936.44099999999,
+  "tuned_fixed_markup": 0.7,
+  "validation_by_feature_set": [
+    {
+      "feature_set": "A_price",
+      "mean": 81108.67491666667,
+      "std": 6628.653179909241
+    },
+    {
+      "feature_set": "B_price_calendar",
+      "mean": 80981.90566666666,
+      "std": 5318.577640585266
+    },
+    {
+      "feature_set": "C_plus_book",
+      "mean": 78224.08491666664,
+      "std": 13263.958671972276
+    },
+    {
+      "feature_set": "D_plus_cross",
+      "mean": 77459.82283333334,
+      "std": 14910.037111293592
+    },
+    {
+      "feature_set": "E_plus_agent",
+      "mean": 75728.2625,
+      "std": 17580.208012967134
+    }
+  ],
+  "note": "Simulated revenues (historical replay, exogenous market); see README.md."
+}

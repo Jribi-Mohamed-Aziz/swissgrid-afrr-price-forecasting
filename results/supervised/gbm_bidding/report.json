@@ -1,0 +1,151 @@
+{
+  "config": {
+    "name": "supervised_gbm_bidding",
+    "description": "Quantile gradient boosting only, used as the input of the forecast-based bidding rule (src/forecast_bidding.py). Monthly walk-forward; hyper-parameters chosen once on 2024 (weekly auctions only, since daily auctions start on 2025-09-30), then frozen for the test 2025-01 -> end of data, which covers the validation and test months of the daily RL study.",
+    "offers_path": "data/offers",
+    "empirical_window": 60,
+    "feature_families": [
+      "price",
+      "book",
+      "calendar",
+      "cross",
+      "weekly"
+    ],
+    "validation_start": "2024-01-01",
+    "test_start": "2025-01-01",
+    "empirical_window_days": 365,
+    "submission_model": "gbm_quantile",
+    "models": {
+      "gbm_quantile": {
+        "fixed": {
+          "max_iter": 200,
+          "l2_regularization": 1.0
+        },
+        "grid": {
+          "learning_rate": [
+            0.03,
+            0.1
+          ],
+          "max_leaf_nodes": [
+            7,
+            15
+          ],
+          "min_samples_leaf": [
+            20,
+            50
+          ]
+        }
+      }
+    }
+  },
+  "git_commit": "1cc27ab6eef6c22e623d0ed11161f897d78245c6",
+  "features": [
+    "has_history",
+    "log_ref",
+    "ref_vs_mean7",
+    "ref_vs_mean30",
+    "std7",
+    "std30",
+    "trend7",
+    "info_age_days",
+    "log_n_history",
+    "ref_book_dispersion",
+    "ref_book_share_near_marginal",
+    "ref_book_log_volume",
+    "ref_book_log_n_bids",
+    "is_upwards",
+    "is_weekly",
+    "block_00_04",
+    "block_04_08",
+    "block_08_12",
+    "block_12_16",
+    "block_16_20",
+    "block_20_24",
+    "day_workday",
+    "day_saturday",
+    "day_sunday_holiday",
+    "holiday_share",
+    "dow_sin",
+    "dow_cos",
+    "month_sin",
+    "month_cos",
+    "other_direction_vs_ref",
+    "weekly_per_block_vs_ref",
+    "last_sitting_vs_ref",
+    "has_daily_history",
+    "daily_level_vs_weekly_ref"
+  ],
+  "chosen_params": {
+    "gbm_quantile": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.03,
+      "max_iter": 200,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 50
+    }
+  },
+  "submission_model": "gbm_quantile",
+  "periods": {
+    "validation": {
+      "n_auctions": 106,
+      "first_month": "2024-01",
+      "last_month": "2024-12"
+    },
+    "test": {
+      "n_auctions": 5055,
+      "first_month": "2025-01",
+      "last_month": "2026-11"
+    }
+  },
+  "data_window": {
+    "first_delivery": "2019-01-07",
+    "last_delivery": "2026-11-10",
+    "n_auctions": 5643,
+    "frequencies": [
+      "daily",
+      "weekly"
+    ]
+  },
+  "validation_months": [
+    "2024-01",
+    "2024-02",
+    "2024-03",
+    "2024-04",
+    "2024-05",
+    "2024-06",
+    "2024-07",
+    "2024-08",
+    "2024-09",
+    "2024-10",
+    "2024-11",
+    "2024-12"
+  ],
+  "test_months": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11"
+  ],
+  "n_test_auctions": 5055,
+  "n_test_auctions_without_baseline": 12,
+  "note": "Metrics compare models on the auctions every model predicts (the baseline has no prediction for the first auction of each series). Errors are log10(pred) - log10(actual)."
+}

@@ -1,8 +1,3 @@
-"""Run Baseline A from raw offers or existing auction targets.
-
-Example: python -m src.pipeline --offers data/offers --output-dir results/run_01
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -32,8 +27,8 @@ def run_pipeline(offers_path=None, targets_path=None, output_dir="results/run_01
         "data_kind": "SYNTHETIC" if synthetic else "user_supplied",
         "model": MODEL_NAME, "test_start": test_start, "test_boundary": boundary,
         "publication_delay_hours": 2, "log_epsilon": log_epsilon,
-        "offers_path": str(Path(offers_path).resolve()) if offers_path else None,
-        "targets_path": str(Path(targets_path).resolve()) if targets_path else None,
+        "offers_path": Path(offers_path).as_posix() if offers_path else None,
+        "targets_path": Path(targets_path).as_posix() if targets_path else None,
         "targets_reused": targets_path is not None,
         "notes": [],
     }
@@ -97,7 +92,7 @@ def run_pipeline(offers_path=None, targets_path=None, output_dir="results/run_01
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("--offers", type=Path)
     parser.add_argument("--targets", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("results/run_01"))

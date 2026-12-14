@@ -1,0 +1,5 @@
+policy_a,policy_b,n_weeks,difference_chf,ci95_low_chf,ci95_high_chf,share_resamples_a_better
+linear_q_agent,last_price,20,52893.32499999999,37370.3543,69608.02413749999,1.0
+linear_q_agent,tuned_fixed_markup_0.70,20,-20.380000000002156,-1425.7794125000069,999.7488249999997,0.5236
+linear_q_agent,empirical_best_markup,20,-24.92999999999938,-4902.405450000004,6039.907712499999,0.469
+tuned_fixed_markup_0.70,last_price,20,52913.704999999994,37397.98999999999,69669.857875,1.0

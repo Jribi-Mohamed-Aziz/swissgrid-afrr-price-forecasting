@@ -1,5 +1,3 @@
-"""Data-processing tests with small, known answers."""
-
 import numpy as np
 import pandas as pd
 import pytest

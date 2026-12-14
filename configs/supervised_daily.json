@@ -1,0 +1,91 @@
+{
+  "name": "supervised_daily",
+  "description": "Supervised experiment of the original presentation: every daily and weekly auction since 2019 is used for training, hyper-parameters are chosen on October 2025 -> March 2026 (mostly daily auctions), and the test runs from April 2026 to the end of the data. Same three models, features and regularised random forest as supervised_weekly, so both studies are comparable.",
+  "offers_path": "data/offers",
+  "empirical_window": 60,
+  "feature_families": [
+    "price",
+    "book",
+    "calendar",
+    "cross",
+    "weekly"
+  ],
+  "validation_start": "2025-10-01",
+  "test_start": "2026-04-01",
+  "require_daily_validation": true,
+  "empirical_window_days": 365,
+  "train_diagnostic_sample": 1000,
+  "models": {
+    "linear_quantile": {
+      "fixed": {
+        "solver": "highs"
+      },
+      "grid": {
+        "alpha": [
+          0.0003,
+          0.001,
+          0.003,
+          0.01,
+          0.03,
+          0.1
+        ]
+      }
+    },
+    "quantile_forest": {
+      "fixed": {
+        "n_estimators": 200,
+        "max_features": 0.33
+      },
+      "grid": {
+        "max_depth": [
+          3,
+          5,
+          8,
+          null
+        ],
+        "min_samples_leaf": [
+          10,
+          20,
+          50,
+          100
+        ]
+      },
+      "selection": "one_standard_error",
+      "prefer": {
+        "min_samples_leaf": "high",
+        "max_depth": "low"
+      }
+    },
+    "gbm_quantile": {
+      "fixed": {
+        "max_iter": 200,
+        "l2_regularization": 1.0
+      },
+      "grid": {
+        "learning_rate": [
+          0.03,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          7,
+          15
+        ],
+        "min_samples_leaf": [
+          20,
+          50
+        ]
+      }
+    }
+  },
+  "overfitting_study": {
+    "model": "quantile_forest",
+    "settings": {
+      "original": {
+        "n_estimators": 200,
+        "max_features": 0.33,
+        "min_samples_leaf": 20
+      },
+      "regularised": "chosen"
+    }
+  }
+}
